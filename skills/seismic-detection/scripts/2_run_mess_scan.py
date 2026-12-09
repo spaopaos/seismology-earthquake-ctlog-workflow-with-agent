@@ -35,7 +35,16 @@ def main():
     ap.add_argument("--segment-days", type=int, default=7)
     ap.add_argument("--template-root", default=None,
                     help="reuse existing template root (skip cutting)")
+    ap.add_argument("--engine", choices=("palm", "fft", "direct"), default="palm",
+                    help="Original PALM or accelerated CUDA correlation and peak handling")
+    ap.add_argument("--refine-workers", type=int, default=4)
     args = ap.parse_args()
+    if args.refine_workers < 1 or args.segment_days < 1:
+        ap.error("refine-workers and segment-days must be positive")
+    accelerated = args.engine != "palm"
+    if accelerated:
+        for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+            os.environ[key] = "1"
 
     palm = Path(args.palm_root).resolve()
     cfg_dir = Path(args.config_dir).resolve()
@@ -59,7 +68,7 @@ def main():
     mft = palm / "MFT_src"
 
     # ---- Step 1: Cut templates (skip if --template-root given) ----
-    template_root = Path(args.template_root) if args.template_root else \
+    template_root = Path(args.template_root).resolve() if args.template_root else \
         cfg_dir / "output" / "mess_templates"
     if not args.template_root or not (template_root / "template_index.npy").exists():
         print("=" * 60)
@@ -90,6 +99,10 @@ def main():
     out_root = cfg_dir / "output" / "mess"
     out_root.mkdir(parents=True, exist_ok=True)
 
+    runner = (Path(__file__).resolve().with_name("run_fast_mft.py")
+              if accelerated else mft / "run_mft_gpu.py")
+    extra = (["--engine", args.engine, "--refine-workers", str(args.refine_workers)]
+             if accelerated else [])
     phase_files = []
     for label in segments:
         catalog_path = out_root / f"catalog_{label}.dat"
@@ -97,7 +110,7 @@ def main():
         phase_files.append(phase_path)
         print(f"\n--- Segment {label} ---")
         subprocess.check_call([
-            sys.executable, str(mft / "run_mft_gpu.py"),
+            sys.executable, str(runner), *extra,
             "--gpu_idx", str(args.gpu_index),
             "--data_dir", str(data_root),
             "--time_range", label,

@@ -82,6 +82,8 @@
   "detection": {
     "time_range": null,
     "segment_days": 7,
+    "engine": "fft",
+    "refine_workers": 4,
     "parameter_rationale": "PALM MESS via the skill launchers (1_prepare_inputs -> 2_run_mess_scan -> 3_export_tiers). Templates = the full medium-tier hypoDD catalog; freq band and station caps live in the copied config_<run_id>.py template ([REGION-DEPENDENT] block, user-confirmed). Delivery: independent CC>=0.4/0.6/0.8 catalogs."
   },
   "post_detection_relocation": {

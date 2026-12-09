@@ -319,7 +319,9 @@ class Runner:
                     cfg_file.write_text(self.script(stage,'config_mess.py').read_text())
                 scan = ['--data-root',out/'mess_data','--config-dir',out,'--palm-root',ROOT/'knowledge/repos/PALM',
                         '--time-range',cfg['detection']['time_range'],
-                        '--segment-days',cfg['detection'].get('segment_days',7)]
+                        '--segment-days',cfg['detection'].get('segment_days',7),
+                        '--engine',cfg['detection'].get('engine','palm'),
+                        '--refine-workers',cfg['detection'].get('refine_workers',4)]
                 if cfg['resources']['mess_device']=='gpu': scan += ['--gpu-index',cfg['resources']['gpu_index']]
                 self.native(stage,'2_run_mess_scan.py',scan,
                     [out/'output/mess/catalog.csv',out/'output/mess/dt.cc'])
